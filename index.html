@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VOID STUDIO</title>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0b0f; --card: #14141c; --c2: #1c1c27;
+      --brd: #292938; --txt: #f3f4f6; --mut: #9ca3af;
+      --acc: #8b5cf6; --grn: #10b981; --amb: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--txt);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: #0b0b0fee; border-bottom: 1px solid var(--brd);
+      padding: 12px 16px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--acc); }
+    .pills { display: flex; gap: 6px; }
+    .pill {
+      background: var(--c2); border: 1px solid var(--brd);
+      border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 700;
+    }
+    .pill b { color: var(--grn); margin-left: 4px; }
+    main { max-width: 580px; margin: 0 auto; padding: 14px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--brd);
+      border-radius: 15px; padding: 15px; margin-bottom: 12px;
+    }
+    .lbl {
+      font-size: 11px; text-transform: uppercase; color: var(--mut);
+      font-weight: 700; margin-bottom: 10px; letter-spacing: 0.6px;
+    }
+    .drop {
+      border: 2px dashed var(--brd); background: var(--c2);
+      border-radius: 12px; padding: 20px 14px; text-align: center; cursor: pointer;
+    }
+    .drop h3 { font-size: 15px; margin-bottom: 4px; }
+    .drop p { font-size: 12px; color: var(--mut); }
+    .btn {
+      width: 100%; padding: 12px; border-radius: 11px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+    }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+    .b-acc { background: var(--acc); color: #fff; }
+    .b-grn { background: var(--grn); color: #052e16; }
+    .b-sec { background: var(--c2); color: var(--txt); border: 1px solid var(--brd); }
+    .b-sm { padding: 7px 11px; font-size: 12px; width: auto; border-radius: 8px; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .box { background: var(--c2); border: 1px solid var(--brd); border-radius: 11px; padding: 11px; }
+    .big { font-size: 26px; font-weight: 800; }
+    canvas#wave { width: 100%; height: 56px; background: var(--c2); border-radius: 9px; margin-top: 10px; display: block; }
+    .note-big { font-size: 58px; font-weight: 900; text-align: center; line-height: 1.1; }
+    .bar { height: 7px; background: var(--c2); border-radius: 99px; margin: 12px auto; max-width: 260px; position: relative; }
+    .ndl { position: absolute; top: -2px; width: 12px; height: 11px; border-radius: 99px; background: var(--acc); left: 50%; transform: translateX(-50%); }
+    .tape { display: flex; flex-wrap: wrap; gap: 6px; min-height: 42px; padding: 9px; background: var(--c2); border-radius: 10px; border: 1px solid var(--brd); }
+    .chip { background: #8b5cf633; border: 1px solid var(--acc); padding: 3px 9px; border-radius: 7px; font-weight: 800; font-size: 13px; }
+    .pgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .pbtn { background: var(--c2); border: 1px solid var(--brd); color: var(--txt); padding: 11px 0; border-radius: 9px; font-weight: 700; font-size: 12px; }
+    .fld { margin-bottom: 10px; }
+    .fld label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 4px; }
+    input[type=text], select, textarea {
+      width: 100%; background: var(--c2); border: 1px solid var(--brd);
+      color: var(--txt); padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none;
+    }
+    textarea { min-height: 170px; line-height: 1.45; }
+    .sline { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #ffffff0a; }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #14141cf5; border-top: 1px solid var(--brd);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 0 10px;
+    }
+    .nbtn {
+      background: none; border: none; color: var(--mut); font-size: 11px;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px;
+    }
+    .nbtn.active { color: var(--acc); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="dot"></div>VOID STUDIO</div>
+  <div class="pills">
+    <div class="pill">BPM<b id="h-bpm">120</b></div>
+    <div class="pill">KEY<b id="h-key">C min</b></div>
+  </div>
+</header>
+<main>
+  <section id="t-analyze" class="tab active">
+    <div class="card">
+      <div class="lbl">1. Анализ бита (BPM и Тональность)</div>
+      <input type="file" id="in-beat" accept="audio/*" hidden />
+      <div class="drop" onclick="document.getElementById('in-beat').click()">
+        <h3 id="beat-name">Выбрать бит или трек</h3>
+        <p>MP3, M4A, WAV, OGG</p>
+      </div>
+      <canvas id="wave" width="560" height="112"></canvas>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;">
+        <button class="btn b-sec b-sm" id="btn-play" disabled>▶ Играть</button>
+        <span id="beat-tm" style="font-size:12px;color:var(--mut);">0:00</span>
+      </div>
+    </div>
+    <div class="g2" style="margin-bottom:12px;">
+      <div class="card" style="margin:0;">
+        <div class="lbl">Темп (BPM)</div>
+        <div class="big" id="v-bpm">120</div>
+        <div style="display:flex;gap:5px;margin-top:8px;">
+          <button class="btn b-sec b-sm" onclick="setBpm(Math.round(bpm/2))">÷2</button>
+          <button class="btn b-sec b-sm" onclick="setBpm(bpm*2)">×2</button>
+          <button class="btn b-acc b-sm" id="btn-tap">TAP</button>
+        </div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="lbl">Тональность</div>
+        <div class="big" id="v-key" style="color:var(--grn);">C min</div>
+        <div id="v-scale" style="font-size:11px;color:var(--mut);margin-top:8px;">C, D, D#, F, G, G#, A#</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Задержки Delay / Reverb (мс)</div>
+      <div class="g2" style="font-size:13px;">
+        <div class="box"><div style="color:var(--mut);font-size:11px;">Delay 1/4</div><b id="d14">500 мс</b></div>
+        <div class="box"><div style="color:var(--mut);font-size:11px;">Delay 1/8</div><b id="d18">250 мс</b></div>
+        <div class="box"><div style="color:var(--mut);font-size:11px;">Delay 1/16</div><b id="d116">125 мс</b></div>
+        <div class="box"><div style="color:var(--mut);font-size:11px;">Pre-Delay</div><b id="dpre">31 мс</b></div>
+      </div>
+    </div>
+  </section>
+    <section id="t-tuner" class="tab">
+    <div class="card">
+      <div class="lbl">Вокальный тюнер</div>
+      <button class="btn b-acc" id="btn-mic">🎙 Включить микрофон</button>
+      <div class="note-big" id="t-note" style="margin-top:14px;">--</div>
+      <div id="t-cents" style="text-align:center;font-size:12px;color:var(--mut);">0 центов</div>
+      <div class="bar"><div class="ndl" id="t-ndl"></div></div>
+      <div id="t-match" style="text-align:center;font-size:12px;font-weight:700;color:var(--mut);">Пой в микрофон</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="lbl" style="margin:0;">Лента спетых нот</div>
+        <button class="btn b-sec b-sm" onclick="tape=[];renderTape()">Очистить</button>
+      </div>
+      <div class="tape" id="tape-box"><span style="font-size:12px;color:var(--mut);">Например: C# G F#</span></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Камертон (нажми ноту)</div>
+      <div class="pgrid" id="piano"></div>
+    </div>
+  </section>
+
+  <section id="t-conv" class="tab">
+    <div class="card">
+      <div class="lbl">Конвертер M4A → MP3 + Теги</div>
+      <input type="file" id="in-conv" accept="audio/*" hidden />
+      <div class="drop" style="margin-bottom:12px;" onclick="document.getElementById('in-conv').click()">
+        <h3 id="conv-name">Выбрать файл (M4A / WAV / MP3)</h3>
+        <p>Конвертация в MP3 + название, артист, альбом, обложка</p>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;">
+        <canvas id="cov-can" width="800" height="800" style="width:76px;height:76px;border-radius:10px;background:var(--c2);border:1px dashed var(--brd);"></canvas>
+        <div style="flex:1;">
+          <input type="file" id="in-cov" accept="image/*" hidden />
+          <button class="btn b-sec b-sm" style="width:100%;" onclick="document.getElementById('in-cov').click()">🖼 Выбрать обложку</button>
+          <div style="font-size:11px;color:var(--mut);margin-top:4px;">Квадрат 800×800 px</div>
+        </div>
+      </div>
+      <div class="fld"><label>Название</label><input type="text" id="f-tit" placeholder="Название трека" /></div>
+      <div class="fld"><label>Исполнитель</label><input type="text" id="f-art" placeholder="Никнейм" /></div>
+      <div class="g2">
+        <div class="fld"><label>Альбом</label><input type="text" id="f-alb" placeholder="Альбом" /></div>
+        <div class="fld"><label>Битрейт</label><select id="f-kbps"><option value="320">320 kbps</option><option value="192">192 kbps</option></select></div>
+      </div>
+      <div id="c-stat" style="font-size:12px;color:var(--grn);text-align:center;margin-bottom:8px;"></div>
+      <button class="btn b-acc" id="btn-conv" disabled>⚡ Конвертировать в MP3</button>
+      <div id="dl-box" style="display:none;margin-top:9px;gap:8px;flex-direction:column;">
+        <button class="btn b-grn" id="btn-dl">⬇ Скачать MP3</button>
+        <button class="btn b-sec" id="btn-sh">📤 Поделиться / Сохранить</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="t-lyr" class="tab">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+      <div><div class="lbl" style="margin:0;">Метроном</div><div style="font-size:13px;"><b id="m-bpm">120</b> BPM</div></div>
+      <button class="btn b-acc b-sm" id="btn-met">▶ Старт</button>
+    </div>
+    <div class="card">
+      <div class="lbl">Текст трека</div>
+      <div style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;">
+        <button class="btn b-sec b-sm" onclick="addTag('[Куплет]')">+ Куплет</button>
+        <button class="btn b-sec b-sm" onclick="addTag('[Припев]')">+ Припев</button>
+        <button class="btn b-sec b-sm" onclick="addTag('[Бридж]')">+ Бридж</button>
+      </div>
+      <textarea id="lyr" placeholder="Пиши текст здесь..."></textarea>
+    </div>
+    <div class="card"><div class="lbl">Слоги по строкам</div><div id="syl"></div></div>
+  </section>
+</main>
+
+<nav>
+  <button class="nbtn active" onclick="goTab('t-analyze',this)">📊<span>Анализ</span></button>
+  <button class="nbtn" onclick="goTab('t-tuner',this)">🎙<span>Тюнер</span></button>
+  <button class="nbtn" onclick="goTab('t-conv',this)">🔄<span>МР3 Теги</span></button>
+  <button class="nbtn" onclick="goTab('t-lyr',this)">📝<span>Текст</span></button>
+</nav>
+
+<script>
+const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let bpm = 120, root = 0, isMin = true, actx = null;
+
+function ctx() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+
+function goTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nbtn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setBpm(v) {
+  bpm = Math.max(40, Math.min(240, v));
+  document.getElementById('h-bpm').textContent = bpm;
+  document.getElementById('v-bpm').textContent = bpm;
+  document.getElementById('m-bpm').textContent = bpm;
+  const q = Math.round(60000 / bpm);
+  document.getElementById('d14').textContent = q + ' мс';
+  document.getElementById('d18').textContent = Math.round(q / 2) + ' мс';
+  document.getElementById('d116').textContent = Math.round(q / 4) + ' мс';
+  document.getElementById('dpre').textContent = Math.round(q / 16) + ' мс';
+}
+
+function updKey() {
+  const k = NOTES[root] + (isMin ? ' min' : ' maj');
+  document.getElementById('h-key').textContent = k;
+  document.getElementById('v-key').textContent = k;
+  const iv = isMin ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+  document.getElementById('v-scale').textContent = iv.map(i => NOTES[(root + i) % 12]).join(', ');
+}
+setBpm(120); updKey();
+
+let bBuf = null, bSrc = null, bPlay = false, bStart = 0, bOff = 0;
+document.getElementById('in-beat').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  stopB(); bOff = 0;
+  document.getElementById('beat-name').textContent = 'Анализ: ' + f.name;
+  bBuf = await ctx().decodeAudioData(await f.arrayBuffer());
+  document.getElementById('beat-name').textContent = f.name;
+  document.getElementById('btn-play').disabled = false;
+
+  const sr = bBuf.sampleRate, d = bBuf.getChannelData(0);
+  const maxS = Math.min(d.length, sr * 40), st = Math.floor(sr / 100), env = [];
+  let lp = 0;
+  for (let i = 0; i < maxS; i += st) {
+    let s = 0;
+    for (let j = 0; j < st && i + j < maxS; j++) {
+      lp += 0.05 * (d[i + j] - lp);
+      s += lp * lp;
+    }
+    env.push(Math.sqrt(s / st));
+  }
+  const df = env.map((v, i) => i ? Math.max(0, v - env[i - 1]) : 0);
+  let best = 120, bs = -1;
+  for (let b = 75; b <= 165; b++) {
+    const lag = Math.round((60 / b) * 100);
+    let sc = 0;
+    for (let i = 0; i < df.length - lag; i++) sc += df[i] * df[i + lag];
+    if (sc > bs) { bs = sc; best = b; }
+  }
+  setBpm(best);
+
+  const chr = new Float64Array(12), fs = 4096, fst = Math.max(fs, Math.floor(d.length / 30));
+  for (let p = 0; p + fs < d.length; p += fst) {
+    for (let n = 0; n < 12; n++) {
+      for (let o = 2; o <= 5; o++) {
+        const freq = 440 * Math.pow(2, (12 * (o + 1) + n - 69) / 12);
+        const co = 2 * Math.cos(2 * Math.PI * freq / sr);
+        let q0 = 0, q1 = 0, q2 = 0;
+        for (let i = 0; i < fs; i++) { q0 = co * q1 - q2 + d[p + i]; q2 = q1; q1 = q0; }
+        chr[n] += q1 * q1 + q2 * q2 - q1 * q2 * co;
+      }
+    }
+  }
+  const maj = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const min = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  let bc = -1e9;
+  for (let r = 0; r < 12; r++) {
+    let cm = 0, cn = 0;
+    for (let i = 0; i < 12; i++) {
+      const v = chr[(r + i) % 12];
+      cm += v * maj[i]; cn += v * min[i];
+    }
+    if (cm > bc) { bc = cm; root = r; isMin = false; }
+    if (cn > bc) { bc = cn; root = r; isMin = true; }
+  }
+  updKey(); drawW(0);
+};
+
+function drawW(p) {
+  const c = document.getElementById('wave'), g = c.getContext('2d');
+  g.clearRect(0, 0, 560, 112); if (!bBuf) return;
+  const d = bBuf.getChannelData(0), bl = Math.floor(d.length / 100);
+  for (let i = 0; i < 100; i++) {
+    let m = 0;
+    for (let j = 0; j < bl; j += 20) { const v = Math.abs(d[i * bl + j] || 0); if (v > m) m = v; }
+    const h = Math.max(4, m * 100);
+    g.fillStyle = (i / 100) <= p ? '#8b5cf6' : '#323244';
+    g.fillRect(i * 5.6 + 1, (112 - h) / 2, 3.6, h);
+  }
+}
+
+function stopB() {
+  if (bSrc) { try { bSrc.stop(); } catch (e) {} }
+  if (bPlay) bOff = ctx().currentTime - bStart;
+  bPlay = false;
+  document.getElementById('btn-play').textContent = '▶ Играть';
+}
+
+document.getElementById('btn-play').onclick = () => {
+  if (bPlay) { stopB(); return; }
+  bSrc = ctx().createBufferSource(); bSrc.buffer = bBuf;
+  bSrc.connect(ctx().destination); bSrc.start(0, bOff);
+  bStart = ctx().currentTime - bOff; bPlay = true;
+  document.getElementById('btn-play').textContent = '⏸ Пауза';
+  const loop = () => {
+    if (!bPlay) return;
+    const cur = ctx().currentTime - bStart;
+    if (cur >= bBuf.duration) { stopB(); bOff = 0; drawW(0); return; }
+    drawW(cur / bBuf.duration);
+    document.getElementById('beat-tm').textContent = Math.floor(cur / 60) + ':' + String(Math.floor(cur % 60)).padStart(2, '0');
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+let taps = [];
+document.getElementById('btn-tap').onclick = () => {
+  const n = performance.now();
+  if (taps.length && n - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(n);
+  if (taps.length > 1) {
+    const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+    setBpm(Math.round(60000 / avg));
+  }
+};
+
+let mic = null, an = null, tape = [], lastN = '', cntN = 0;
+function renderTape() {
+  document.getElementById('tape-box').innerHTML = tape.length
+    ? tape.map(n => `<div class="chip">${n}</div>`).join('')
+    : '<span style="font-size:12px;color:var(--mut);">Например: C# G F#</span>';
+}
+
+document.getElementById('btn-mic').onclick = async () => {
+  if (mic) {
+    mic.getTracks().forEach(t => t.stop()); mic = null;
+    document.getElementById('btn-mic').textContent = '🎙 Включить микрофон';
+    return;
+  }
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    an = ctx().createAnalyser(); an.fftSize = 2048;
+    ctx().createMediaStreamSource(mic).connect(an);
+    document.getElementById('btn-mic').textContent = '⏹ Выключить микрофон';
+    const buf = new Float32Array(2048);
+    const tloop = () => {
+      if (!mic) return;
+      an.getFloatTimeDomainData(buf);
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      if (Math.sqrt(rms / buf.length) > 0.015) {
+        const half = 1024, yin = new Float32Array(half);
+        yin[0] = 1; let sum = 0, tauEst = -1;
+        for (let t = 1; t < half; t++) {
+          let df = 0;
+          for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + t]; df += x * x; }
+          sum += df; yin[t] = df * t / (sum || 1);
+        }
+        for (let t = 2; t < half; t++) {
+          if (yin[t] < 0.15) { while (t + 1 < half && yin[t + 1] < yin[t]) t++; tauEst = t; break; }
+        }
+        if (tauEst > 0) {
+          const f = ctx().sampleRate / tauEst;
+          if (f >= 65 && f <= 1000) {
+            const mf = 69 + 12 * Math.log2(f / 440), m = Math.round(mf);
+            const c = Math.round((mf - m) * 100), ni = ((m % 12) + 12) % 12, nn = NOTES[ni];
+            document.getElementById('t-note').textContent = nn + (Math.floor(m / 12) - 1);
+            document.getElementById('t-cents').textContent = (c >= 0 ? '+' : '') + c + ' центов';
+            document.getElementById('t-ndl').style.left = Math.max(5, Math.min(95, 50 + c * 0.9)) + '%';
+            const sc = isMin ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+            const ok = sc.some(x => (root + x) % 12 === ni);
+            const mel = document.getElementById('t-match');
+            mel.textContent = ok ? '✓ В тональности бита' : '⚠ Мимо тональности';
+            mel.style.color = ok ? '#10b981' : '#f59e0b';
+            if (nn === lastN) {
+              if (++cntN === 7 && tape[tape.length - 1] !== nn) {
+                tape.push(nn); if (tape.length > 20) tape.shift(); renderTape();
+              }
+            } else { lastN = nn; cntN = 1; }
+          }
+        }
+      }
+      requestAnimationFrame(tloop);
+    };
+    tloop();
+  } catch (e) { alert('Разреши микрофон в настройках браузера'); }
+};
+
+NOTES.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.className = 'pbtn'; b.textContent = n;
+  b.onclick = () => {
+    const o = ctx().createOscillator(), g = ctx().createGain();
+    o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (60 + i - 69) / 12);
+    g.gain.setValueAtTime(0.2, ctx().currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx().currentTime + 0.6);
+    o.connect(g); g.connect(ctx().destination);
+    o.start(); o.stop(ctx().currentTime + 0.62);
+  };
+  document.getElementById('piano').appendChild(b);
+});
+
+let cFile = null, covBytes = null, mp3Blob = null, mp3Name = 'track.mp3';
+document.getElementById('in-conv').onchange = e => {
+  cFile = e.target.files[0]; if (!cFile) return;
+  document.getElementById('conv-name').textContent = cFile.name;
+  if (!document.getElementById('f-tit').value) {
+    document.getElementById('f-tit').value = cFile.name.replace(/\.[^/.]+$/, '');
+  }
+  document.getElementById('btn-conv').disabled = false;
+};
+
+document.getElementById('in-cov').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(img.width, img.height);
+    const can = document.getElementById('cov-can'), g = can.getContext('2d');
+    g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 800, 800);
+    can.toBlob(async b => { covBytes = new Uint8Array(await b.arrayBuffer()); }, 'image/jpeg', 0.9);
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+function id3Txt(id, str) {
+  if (!str) return new Uint8Array(0);
+  const b = new Uint8Array(str.length * 2);
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    b[i * 2] = c & 255; b[i * 2 + 1] = c >> 8;
+  }
+  const len = 3 + b.length, o = new Uint8Array(10 + len);
+  o.set(new TextEncoder().encode(id), 0);
+  o[4] = len >> 24; o[5] = len >> 16; o[6] = len >> 8; o[7] = len;
+  o[10] = 1; o[11] = 255; o[12] = 254; o.set(b, 13);
+  return o;
+}
+
+function id3Pic(jpg) {
+  if (!jpg) return new Uint8Array(0);
+  const m = new TextEncoder().encode('image/jpeg');
+  const len = 1 + m.length + 3 + jpg.length, o = new Uint8Array(10 + len);
+  o.set(new TextEncoder().encode('APIC'), 0);
+  o[4] = len >> 24; o[5] = len >> 16; o[6] = len >> 8; o[7] = len;
+  let p = 11; o.set(m, p); p += m.length;
+  o[p++] = 0; o[p++] = 3; o[p++] = 0; o.set(jpg, p);
+  return o;
+}
+
+document.getElementById('btn-conv').onclick = async () => {
+  if (!cFile) return;
+  if (typeof lamejs === 'undefined') { alert('Модуль MP3 загружается, нажми ещё раз'); return; }
+  const st = document.getElementById('c-stat'); st.textContent = 'Конвертация...';
+  const ab = await ctx().decodeAudioData(await cFile.arrayBuffer());
+  const ch = Math.min(2, ab.numberOfChannels);
+  const enc = new lamejs.Mp3Encoder(ch, ab.sampleRate, +document.getElementById('f-kbps').value);
+  const lf = ab.getChannelData(0), rf = ch > 1 ? ab.getChannelData(1) : lf;
+  const l = new Int16Array(lf.length), r = new Int16Array(lf.length);
+  for (let i = 0; i < lf.length; i++) {
+    const a = Math.max(-1, Math.min(1, lf[i])), b = Math.max(-1, Math.min(1, rf[i]));
+    l[i] = a < 0 ? a * 32768 : a * 32767;
+    r[i] = b < 0 ? b * 32768 : b * 32767;
+  }
+  const out = [];
+  for (let i = 0; i < l.length; i += 1152) {
+    const mb = ch === 2
+      ? enc.encodeBuffer(l.subarray(i, i + 1152), r.subarray(i, i + 1152))
+      : enc.encodeBuffer(l.subarray(i, i + 1152));
+    if (mb.length) out.push(new Uint8Array(mb));
+  }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  const tit = document.getElementById('f-tit').value.trim();
+  const art = document.getElementById('f-art').value.trim();
+  const alb = document.getElementById('f-alb').value.trim();
+  const f1 = id3Txt('TIT2', tit), f2 = id3Txt('TPE1', art);
+  const f3 = id3Txt('TALB', alb), f4 = id3Pic(covBytes);
+  const tot = f1.length + f2.length + f3.length + f4.length;
+  const parts = [];
+  if (tot) {
+    const h = new Uint8Array([73,68,51,3,0,0,(tot>>21)&127,(tot>>14)&127,(tot>>7)&127,tot&127]);
+    parts.push(h, f1, f2, f3, f4);
+  }
+  mp3Blob = new Blob([...parts, ...out], { type: 'audio/mpeg' });
+  mp3Name = ([art, tit].filter(Boolean).join(' - ') || 'track') + '.mp3';
+  st.textContent = 'Готово: ' + mp3Name;
+  document.getElementById('dl-box').style.display = 'flex';
+};
+
+document.getElementById('btn-dl').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(mp3Blob); a.download = mp3Name; a.click();
+};
+
+document.getElementById('btn-sh').onclick = async () => {
+  const f = new File([mp3Blob], mp3Name, { type: 'audio/mpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    await navigator.share({ files: [f] });
+  } else {
+    document.getElementById('btn-dl').click();
+  }
+};
+
+const lyr = document.getElementById('lyr');
+lyr.value = localStorage.getItem('vs_lyr') || '';
+function updSyl() {
+  localStorage.setItem('vs_lyr', lyr.value);
+  document.getElementById('syl').innerHTML = lyr.value.split('\n').filter(x => x.trim()).map(x => {
+    const cnt = (x.match(/[аеёиоуыэюяaeiouy]/gi) || []).length;
+    return `<div class="sline"><span>${x.replace(/</g, '&lt;')}</span><b style="color:var(--grn)">${cnt} сл.</b></div>`;
+  }).join('');
+}
+lyr.oninput = updSyl; updSyl();
+function addTag(t) { lyr.value += (lyr.value ? '\n\n' : '') + t + '\n'; updSyl(); }
+
+let mt = null;
+document.getElementById('btn-met').onclick = () => {
+  const b = document.getElementById('btn-met');
+  if (mt) { clearInterval(mt); mt = null; b.textContent = '▶ Старт'; return; }
+  b.textContent = '⏹ Стоп';
+  const clk = () => {
+    const o = ctx().createOscillator(), g = ctx().createGain();
+    o.frequency.value = 1000;
+    g.gain.setValueAtTime(0.25, ctx().currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx().currentTime + 0.05);
+    o.connect(g); g.connect(ctx().destination);
+    o.start(); o.stop(ctx().currentTime + 0.06);
+  };
+  clk(); mt = setInterval(clk, 60000 / bpm);
+};
+</script>
+</body>
+</html>
