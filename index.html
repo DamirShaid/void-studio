@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VOID STUDIO // Pocket Audio Lab</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0b0f;
+      --card: #14141c;
+      --card-2: #1c1c27;
+      --border: #292938;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #8b5cf6;
+      --accent-glow: rgba(139, 92, 246, 0.25);
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 11, 15, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: 0.5px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .status-pills { display: flex; gap: 8px; }
+    .pill {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill span { color: var(--muted); font-weight: 500; margin-right: 4px; }
+    .pill b { color: var(--green); }
+
+    main { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .tab-section { display: none; animation: fadeIn 0.18s ease; }
+    .tab-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 12px; font-weight: 700; }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      background: var(--card-2);
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dropzone:active { border-color: var(--accent); background: rgba(139, 92, 246, 0.08); }
+    .dropzone h3 { font-size: 16px; margin-bottom: 6px; }
+    .dropzone p { font-size: 12px; color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 16px var(--accent-glow); }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 9px; width: auto; }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .stat-big { font-size: 28px; font-weight: 800; color: #fff; }
+    .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+
+    canvas#wave-canvas { width: 100%; height: 64px; background: var(--card-2); border-radius: 10px; margin-top: 10px; cursor: pointer; display: block; }
+    .player-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 10px; }
+
+    /* Tuner */
+    .tuner-display { text-align: center; padding: 14px 0; }
+    .note-big { font-size: 64px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+    .note-big span { font-size: 24px; color: var(--muted); vertical-align: super; }
+    .cents-bar { height: 8px; background: var(--card-2); border-radius: 99px; margin: 16px auto; position: relative; max-width: 280px; overflow: hidden; }
+    .cents-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--green); transform: translateX(-50%); }
+    .cents-needle { position: absolute; top: 0; bottom: 0; width: 14px; border-radius: 99px; background: var(--accent); left: 50%; transform: translateX(-50%); transition: left 0.08s linear; }
+    .note-tape {
+      display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 10px;
+      background: var(--card-2); border-radius: 12px; border: 1px solid var(--border);
+    }
+    .note-chip {
+      background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent); color: #fff;
+      padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 14px;
+    }
+    .piano-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+    .piano-btn {
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      padding: 12px 0; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .piano-btn:active { background: var(--accent); color: #fff; }
+
+    /* Converter */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .field input, .field select, textarea {
+      width: 100%; background: var(--card-2); border: 1px solid var(--border);
+      color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none;
+    }
+    .field input:focus, textarea:focus { border-color: var(--accent); }
+    .cover-row { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    #cover-preview {
+      width: 84px; height: 84px; border-radius: 12px; background: var(--card-2);
+      border: 1px dashed var(--border); object-fit: cover; flex-shrink: 0;
+    }
+    .progress-wrap { background: var(--card-2); border-radius: 99px; height: 10px; overflow: hidden; margin: 12px 0; display: none; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.1s; }
+
+    /* Lyrics */
+    textarea { min-height: 210px; resize: vertical; line-height: 1.5; font-family: inherit; }
+    .syllable-box { max-height: 160px; overflow-y: auto; font-size: 12px; color: var(--muted); }
+    .syl-line { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .syl-count { color: var(--green); font-weight: 700; }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(20, 20, 28, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px 10px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 2px;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .nav-btn.active { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><div class="brand-dot"></div>VOID STUDIO</div>
+  <div class="status-pills">
+    <div class="pill"><span>BPM</span><b id="hdr-bpm">120</b></div>
+    <div class="pill"><span>KEY</span><b id="hdr-key">C min</b></div>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: ANALYZE -->
+  <section id="tab-analyze" class="tab-section active">
+    <div class="card">
+      <div class="card-title">1. Загрузка бита для анализа</div>
+      <input type="file" id="beat-input" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac" hidden />
+      <div class="dropzone" id="beat-dropzone">
+        <h3 id="beat-filename">Выбрать бит или трек</h3>
+        <p>MP3, M4A, WAV, OGG — определение BPM и тональности</p>
+      </div>
+      <canvas id="wave-canvas" width="600" height="128"></canvas>
+      <div class="player-bar">
+        <button class="btn btn-secondary btn-sm" id="play-beat-btn" disabled>▶ Играть</button>
+        <span id="beat-time" style="font-size:12px; color:var(--muted);">0:00 / 0:00</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="stat-label">Темп (BPM)</div>
+        <div class="stat-big" id="bpm-val">120</div>
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm" id="bpm-half">÷2</button>
+          <button class="btn btn-secondary btn-sm" id="bpm-double">×2</button>
+          <button class="btn btn-primary btn-sm" id="bpm-tap">TAP</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Тональность</div>
+        <div class="stat-big" id="key-val" style="color:var(--green);">C min</div>
+        <div id="key-scale-notes" style="font-size:11px; color:var(--muted); margin-top:8px;">C, D, D#, F, G, G#, A#</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Настройки Delay и Reverb под этот BPM</div>
+      <div class="grid-2" style="font-size:13px;">
+        <div class="stat-box"><div class="stat-label">Delay 1/4</div><b id="delay-1-4">500 мс</b></div>
+        <div class="stat-box"><div class="stat-label">Delay 1/8</div><b id="delay-1-8">250 мс</b></div>
+        <div class="stat-box"><div class="stat-label">Delay 1/16</div><b id="delay-1-16">125 мс</b></div>
+        <div class="stat-box"><div class="stat-label">Reverb Pre-Delay</div><b id="reverb-predelay">31 мс</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TUNER -->
+  <section id="tab-tuner" class="tab-section">
+    <div class="card">
+      <div class="card-title">Вокальный тюнер в реальном времени</div>
+      <button class="btn btn-primary" id="mic-toggle-btn">🎙 Включить микрофон</button>
+      <div id="mic-status" style="text-align:center; font-size:12px; color:var(--muted); margin-top:8px;">Нажми кнопку и пропой ноту</div>
+
+      <div class="tuner-display">
+        <div class="note-big" id="tuner-note">--<span id="tuner-octave"></span></div>
+        <div id="tuner-cents" style="font-size:13px; color:var(--muted); margin-top:6px;">0 центов</div>
+        <div class="cents-bar">
+          <div class="cents-center"></div>
+          <div class="cents-needle" id="tuner-needle"></div>
+        </div>
+        <div id="tuner-key-match" style="font-size:12px; font-weight:700; color:var(--muted);">Ожидание голоса...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="card-title" style="margin:0;">Лента спетых нот</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary btn-sm" id="copy-tape-btn">Копировать</button>
+          <button class="btn btn-secondary btn-sm" id="clear-tape-btn">Очистить</button>
+        </div>
+      </div>
+      <div class="note-tape" id="note-tape">
+        <span style="font-size:12px; color:var(--muted);">Здесь появятся ноты (например: C# G F#)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Камертон (нажми, чтобы услышать ноту)</div>
+      <div class="piano-grid" id="piano-keys"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CONVERTER -->
+  <section id="tab-converter" class="tab-section">
+    <div class="card">
+      <div class="card-title">Конвертер M4A → MP3 + Теги и Обложка</div>
+      <input type="file" id="conv-input" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac" hidden />
+      <div class="dropzone" id="conv-dropzone" style="margin-bottom:14px;">
+        <h3 id="conv-filename">Выбрать аудиофайл (M4A / WAV / MP3)</h3>
+        <p>Перекодирует в MP3 и вошьёт название, артиста, альбом и обложку</p>
+      </div>
+
+      <div class="cover-row">
+        <canvas id="cover-preview" width="800" height="800"></canvas>
+        <div style="flex:1;">
+          <input type="file" id="cover-input" accept="image/*" hidden />
+          <button class="btn btn-secondary btn-sm" id="cover-btn" style="width:100%; margin-bottom:6px;">🖼 Выбрать обложку</button>
+          <div style="font-size:11px; color:var(--muted);">Автоматически обрежется в квадрат 800×800 px</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Название трека</label>
+        <input type="text" id="tag-title" placeholder="Например: В последний раз" />
+      </div>
+      <div class="field">
+        <label>Исполнитель</label>
+        <input type="text" id="tag-artist" placeholder="Твой никнейм" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Альбом</label>
+          <input type="text" id="tag-album" placeholder="Сингл или альбом" />
+        </div>
+        <div class="field">
+          <label>Качество MP3</label>
+          <select id="mp3-bitrate">
+            <option value="320" selected>320 kbps (Макс)</option>
+            <option value="256">256 kbps</option>
+            <option value="192">192 kbps</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="conv-progress-wrap">
+        <div class="progress-bar" id="conv-progress-bar"></div>
+      </div>
+      <div id="conv-progress-text" style="font-size:12px; color:var(--muted); text-align:center; margin-bottom:10px;"></div>
+
+      <button class="btn btn-primary" id="convert-btn" disabled>⚡ Конвертировать в MP3 и вшить теги</button>
+      <div id="export-actions" style="display:none; margin-top:10px; gap:8px; flex-direction:column;">
+        <button class="btn btn-green" id="download-mp3-btn">⬇ Скачать готовый MP3</button>
+        <button class="btn btn-secondary" id="share-mp3-btn">📤 Сохранить / Поделиться</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LYRICS & METRONOME -->
+  <section id="tab-lyrics" class="tab-section">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="card-title" style="margin-bottom:2px;">Метроном под проект</div>
+          <div style="font-size:13px; color:var(--muted);">Темп: <b id="metro-bpm-display" style="color:#fff;">120</b> BPM</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div id="metro-dot" style="width:14px; height:14px; border-radius:50%; background:var(--border);"></div>
+          <button class="btn btn-primary btn-sm" id="metro-toggle-btn">▶ Старт</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Блокнот для текста (автосохранение)</div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <button class="btn btn-secondary btn-sm tag-insert" data-tag="[Интро]">+ Интро</button>
+        <button class="btn btn-secondary btn-sm tag-insert" data-tag="[Куплет]">+ Куплет</button>
+        <button class="btn btn-secondary btn-sm tag-insert" data-tag="[Припев]">+ Припев</button>
+        <button class="btn btn-secondary btn-sm tag-insert" data-tag="[Бридж]">+ Бридж</button>
+      </div>
+      <textarea id="lyrics-area" placeholder="Пиши текст здесь — он сохраняется автоматически..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Счётчик слогов по строкам (для проверки ритма)</div>
+      <div class="syllable-box" id="syllable-list">Начни писать текст выше...</div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-target="tab-analyze">
+    <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    <span>Анализ</span>
+  </button>
+  <button class="nav-btn" data-target="tab-tuner">
+    <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+    <span>Тюнер</span>
+  </button>
+  <button class="nav-btn" data-target="tab-converter">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+    <span>МР3 Теги</span>
+  </button>
+  <button class="nav-btn" data-target="tab-lyrics">
+    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    <span>Текст</span>
+  </button>
+</nav>
+
+<script>
+  const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  let projectBPM = 120;
+  let projectRoot = 0; // C
+  let projectIsMinor = true;
+  let sharedAudioCtx = null;
+
+  function getAudioCtx() {
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    return sharedAudioCtx;
+  }
+
+  // --- NAVIGATION ---
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+    });
+  });
+
+  function updateProjectMeta() {
+    document.getElementById('hdr-bpm').textContent = projectBPM;
+    document.getElementById('bpm-val').textContent = projectBPM;
+    document.getElementById('metro-bpm-display').textContent = projectBPM;
+
+    const keyLabel = `${NOTES[projectRoot]} ${projectIsMinor ? 'min' : 'maj'}`;
+    document.getElementById('hdr-key').textContent = keyLabel;
+    document.getElementById('key-val').textContent = keyLabel;
+
+    const intervals = projectIsMinor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+    const scaleNames = intervals.map(i => NOTES[(projectRoot + i) % 12]);
+    document.getElementById('key-scale-notes').textContent = scaleNames.join(', ');
+
+    const q = Math.round(60000 / projectBPM);
+    document.getElementById('delay-1-4').textContent = `${q} мс`;
+    document.getElementById('delay-1-8').textContent = `${Math.round(q / 2)} мс`;
+    document.getElementById('delay-1-16').textContent = `${Math.round(q / 4)} мс`;
+    document.getElementById('reverb-predelay').textContent = `${Math.round(q / 16)} мс`;
+  }
+  updateProjectMeta();
+
+  // --- TAB 1: BPM & KEY ANALYZER ---
+  let beatBuffer = null;
+  let beatSource = null;
+  let isBeatPlaying = false;
+  let beatStartTime = 0;
+  let beatOffset = 0;
+  let waveAnimId = null;
+
+  const beatInput = document.getElementById('beat-input');
+  document.getElementById('beat-dropzone').addEventListener('click', () => beatInput.click());
+
+  beatInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    stopBeat();
+    beatOffset = 0;
+    document.getElementById('beat-filename').textContent = 'Анализ: ' + file.name + '...';
+
+    try {
+      const ctx = getAudioCtx();
+      const arrayBuf = await file.arrayBuffer();
+      beatBuffer = await ctx.decodeAudioData(arrayBuf);
+      document.getElementById('beat-filename').textContent = file.name;
+      document.getElementById('play-beat-btn').disabled = false;
+
+      projectBPM = detectBPM(beatBuffe
